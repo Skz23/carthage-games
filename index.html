@@ -138,7 +138,7 @@ tfoot td:first-child{font-size:20px}
     <fieldset id="bmBox"><legend>Joueurs</legend><div class="seg" id="f-bmode"></div></fieldset>
     <fieldset id="mdBox"><legend>Partie</legend><div class="seg" id="f-mode"></div></fieldset>
     <fieldset id="lvBox"><legend>Niveau de l'ordinateur</legend><div class="seg" id="f-level"></div></fieldset>
-    <fieldset><legend>Points pour gagner</legend><div class="seg" id="f-target"></div></fieldset>
+    <fieldset id="tgBox"><legend>Points pour gagner</legend><div class="seg" id="f-target"></div></fieldset>
     <div class="row"><button class="go" id="start">Jouer</button><button class="go alt" type="button" id="resume" hidden>Reprendre</button><button class="go alt" type="button" id="rulesH">Règles</button></div>
   </form>
 </div>
@@ -552,7 +552,7 @@ const teamName = t => g.mode === '2v2' ? (t ? 'Hannibal et Hamilcar' : 'Toi et �
 function newGame() {
   if (prefs.game === 'bz') {
     const n = { b2: 2, b3: 3, b4: 4, duo: 2 }[prefs.bmode];
-    g = { game: 'bz', mode: prefs.bmode, level: prefs.level, target: prefs.target, scores: Array(n).fill(0), dealer: 0 };
+    g = { game: 'bz', mode: prefs.bmode, level: prefs.level, target: 31, scores: Array(n).fill(0), dealer: 0 };
     view = 0; msg = ''; newDealB(g); g.phase = 'draw'; return enter();
   }
   g = { mode: prefs.mode, level: prefs.level, target: prefs.target, scores: [0, 0], dealer: Math.random() * (prefs.mode === '2v2' ? 4 : 2) | 0 };
@@ -715,7 +715,7 @@ function toggleB(c) {
   snd('card'); layoutB();
 }
 const RULES_B = `<h2>Règles de la bazgua</h2>
-<p>À deux, avec les cartes de la chkobba. De l'as au 7, une carte vaut son chiffre. Les personnages (${FR ? 'D, V, R' : 'Q, V, K'}), les hchich, valent 10. Le <b>7 de carreau</b> est un joker : il peut remplacer n'importe quelle carte.</p>
+<p>À deux, avec les cartes de la chkobba. Le premier à 31 points gagne la partie. De l'as au 7, une carte vaut son chiffre. Les personnages (${FR ? 'D, V, R' : 'Q, V, K'}), les hchich, valent 10. Le <b>7 de carreau</b> est un joker : il peut remplacer n'importe quelle carte.</p>
 <h3>Le service</h3><p>Chacun tire une carte : la plus grande sert en premier, puis on sert chacun son tour. Chacun reçoit 3 cartes cachées, une à la fois. <b>Tiercé</b> (3 cartes pareilles, joker compris) : 6 points, et on passe à la manche suivante.</p>
 <h3>Phase 1 : la bazgua</h3>
 <ul><li>Tu as une bazgua si tes 3 cartes font 9 ou moins. Si quelqu'un en a une dès le service, elle est annoncée tout de suite.</li>
@@ -760,7 +760,7 @@ const ACT = {
   sound() { prefs.sound = !prefs.sound; store(); menu(); }, fast() { prefs.fast = !prefs.fast; store(); menu(); },
   reveal() { close(); if (g.game) { msg = ''; myTurnB(); } else myTurn(); },
   next() { close(); g.dealer = (g.dealer + 1) % (g.game ? g.scores.length : seats(g)); if (g.game) { g.shown = null; newDealB(g); } else newDeal(g); msg = ''; loop(); },
-  again() { close(); prefs[g.game ? 'bmode' : 'mode'] = g.mode; prefs.level = g.level; prefs.target = g.target; newGame(); },
+  again() { close(); prefs[g.game ? 'bmode' : 'mode'] = g.mode; prefs.level = g.level; if (!g.game) prefs.target = g.target; newGame(); },
   finish() { keep[slot()] = null; store(); goHome(); }
 };
 $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (a) ACT[a.dataset.a](); });
@@ -802,13 +802,14 @@ $('setup').onsubmit = e => { e.preventDefault(); newGame(); };
 const FIELDS = { game: [['chk', 'Chkobba'], ['bz', 'Bazgua']], bmode: [['b2', 'Contre Hannibal'], ['duo', 'À deux sur cet écran']], mode: [['1v1', '1 contre 1'], ['2v2', '2 contre 2'], ['duo', 'À deux sur cet écran']], level: [[0, 'Facile'], [1, 'Moyen'], [2, 'Difficile']], target: [[11, '11'], [21, '21'], [31, '31']] };
 function homeB() {
   const bz = prefs.game === 'bz';
-  $('gname').textContent = bz ? 'Bazgua' : 'Chkobba'; $('bmBox').hidden = !bz; $('mdBox').hidden = bz; $('lvBox').hidden = (bz ? prefs.bmode : prefs.mode) === 'duo';
+  $('gname').textContent = bz ? 'Bazgua' : 'Chkobba'; $('bmBox').hidden = !bz; $('mdBox').hidden = $('tgBox').hidden = bz; $('lvBox').hidden = (bz ? prefs.bmode : prefs.mode) === 'duo';
 }
 function start(hot) {
   let d = {}; try { d = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
   Object.assign(prefs, d.prefs, hot?.prefs); keep.saved = hot?.saved || d.saved || null; keep.savedB = hot?.savedB || d.savedB || null;
   if (/b[34]/.test(prefs.bmode)) prefs.bmode = 'b2';   // la bazgua se joue à deux
   if (keep.savedB && keep.savedB.g.v !== 3) keep.savedB = null;   // anciennes règles
+  if (keep.savedB) keep.savedB.g.target = 31;   // la bazgua se joue toujours en 31
   for (const f in FIELDS) {
     $('f-' + f).innerHTML = FIELDS[f].map(([v, l], i) => `<label><input type="radio" id="${f}${i}" name="${f}" ${prefs[f] === v ? 'checked' : ''}>${l}</label>`).join('');
     $('f-' + f).onchange = e => { prefs[f] = FIELDS[f][e.target.id.slice(-1)][0]; store(); goHome(); };

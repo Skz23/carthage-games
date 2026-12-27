@@ -152,7 +152,7 @@ function toggleB(c) {
   snd('card'); layoutB();
 }
 const RULES_B = `<h2>Règles de la bazgua</h2>
-<p>À deux, avec les cartes de la chkobba. De l'as au 7, une carte vaut son chiffre. Les personnages (${FR ? 'D, V, R' : 'Q, V, K'}), les hchich, valent 10. Le <b>7 de carreau</b> est un joker : il peut remplacer n'importe quelle carte.</p>
+<p>À deux, avec les cartes de la chkobba. Le premier à 31 points gagne la partie. De l'as au 7, une carte vaut son chiffre. Les personnages (${FR ? 'D, V, R' : 'Q, V, K'}), les hchich, valent 10. Le <b>7 de carreau</b> est un joker : il peut remplacer n'importe quelle carte.</p>
 <h3>Le service</h3><p>Chacun tire une carte : la plus grande sert en premier, puis on sert chacun son tour. Chacun reçoit 3 cartes cachées, une à la fois. <b>Tiercé</b> (3 cartes pareilles, joker compris) : 6 points, et on passe à la manche suivante.</p>
 <h3>Phase 1 : la bazgua</h3>
 <ul><li>Tu as une bazgua si tes 3 cartes font 9 ou moins. Si quelqu'un en a une dès le service, elle est annoncée tout de suite.</li>
