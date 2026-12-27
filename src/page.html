@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Chkobba Carthage</title>
+<meta name="claude:search" content="Deux jeux de cartes tunisiens, la chkobba (scopa tunisienne) et la bazgua (approcher de 31, paires et brelans), jouables sur ordinateur et téléphone avec @@DECKDESC@@. On joue contre l'ordinateur ou à deux sur le même écran, en 11, 21 ou 31 points. Table en mosaïque bleu-vert, cartes animées, règles et décompte des points inclus.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08282d">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Marcellus&display=swap">
+<style>
+:root{color-scheme:dark;--deep:#08282d;--sea:#0e4a50;--cream:#f3e7cb;--ink:#2a1a12;--red:#b3261e;--gold:#e8b44a;--title:Marcellus,"Palatino Linotype",Georgia,serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--deep);color:var(--cream);font:500 17px/1.45 "Alegreya Sans","Trebuchet MS",sans-serif;font-variant-numeric:lining-nums;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+h1,h2{font-family:var(--title);font-weight:400;line-height:1.05;margin:0}
+[hidden]{display:none!important}
+.mosaic{background-color:var(--sea);background-image:radial-gradient(ellipse at 50% 45%,transparent 30%,#04181cd0 110%),var(--tile,none)}
+
+/* Cartes */
+.face{background-size:1000% 400%;border-radius:7%/5%}
+.card{position:absolute;left:0;top:0;width:var(--w);height:calc(var(--w)*1.485);transform:translate(var(--x),var(--y)) rotate(var(--r,0deg));transition:transform .42s cubic-bezier(.3,.8,.35,1),width .42s,height .42s;perspective:900px;cursor:default}
+.card i{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .42s;transform:rotateY(180deg);border-radius:7%/5%}
+.card.up i{transform:none}
+.card b{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 2px 5px #0009}
+.card b+b{transform:rotateY(180deg);background-size:100% 100%}
+.card.mine{cursor:pointer}
+.card.mine:hover i{transform:translateY(-4%)}
+.card.sel i,.card.sel:hover i{transform:translateY(-9%)}
+.card.sel b:first-child{box-shadow:0 0 0 3px var(--gold),0 12px 20px #000a}
+.card.hit{cursor:pointer}
+.card.hit b:first-child{box-shadow:0 0 0 4px var(--gold),0 0 22px #ffce5c}
+
+.bzon .card.jok.up i::after{content:'Joker';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) translateZ(1px);background:var(--gold);color:var(--ink);font-weight:800;font-size:clamp(11px,calc(var(--w)*.17),20px);line-height:1.3;padding:0 .5em;border-radius:1em;box-shadow:0 1px 4px #0008}
+
+/* Table de jeu */
+#game{height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+#bar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;height:58px;flex:none;padding:0 10px;background:var(--deep);border-bottom:5px solid;border-image:repeating-linear-gradient(90deg,#f3e7cb 0 9px,#08282d 9px 11px,#1c1512 11px 20px,#08282d 20px 22px) 5}
+.side{display:flex;align-items:center;gap:9px;line-height:1.1}
+.side+button+.side{flex-direction:row-reverse;text-align:right}
+.side span{white-space:nowrap}
+.side strong{font-size:28px;font-weight:800;line-height:1;color:var(--gold);min-width:1.1em;text-align:center}
+.side.on span{color:var(--gold)}
+#menuB{height:44px;padding:0 14px;border-radius:8px;background:#ffffff14;font-weight:700}
+.av{flex:none;width:38px;height:38px;border-radius:50%;border:2px solid var(--cream);background-size:400% 100%}
+.on .av{border-color:var(--gold);box-shadow:0 0 0 3px #e8b44a66}
+#board{position:relative;flex:1;overflow:hidden}
+#sign{position:absolute;left:50%;top:46%;width:min(46vh,62vw);transform:translate(-50%,-50%);opacity:.17;pointer-events:none}
+.tag,.pc{position:absolute;transform:translate(-50%,-50%);pointer-events:none;z-index:300;white-space:nowrap;border-radius:20px;padding:1px 11px;font-size:15px;font-weight:700;background:var(--deep);transition:background .2s,color .2s}
+.tag.on{background:var(--gold);color:var(--ink)}
+.pc{background:var(--cream);color:var(--ink);padding:0 9px;font-size:16px}
+.pc em{font-style:normal;color:var(--red)}
+#act{position:absolute;left:0;right:0;height:56px;display:flex;justify-content:center;align-items:center;gap:8px;z-index:600;padding:0 10px;text-align:center;pointer-events:none}
+#act>*{pointer-events:auto}
+#act.bz{flex-direction:column;justify-content:flex-end}
+#act.bz p{padding:5px 15px;border-radius:14px}
+#act .alt{color:var(--ink)}
+.go.gold{background:var(--gold);color:var(--ink);box-shadow:0 3px 0 #8a5f14,0 6px 14px #0008}.go.gold:hover{background:#f3c767}
+.tag b{color:var(--gold)}.tag.on b{color:var(--red)}
+.bzt td{vertical-align:middle}.mini{display:flex;flex-wrap:wrap;gap:3px;margin:4px 0}.mini.big .face{width:54px!important;height:80px!important}.mini .face{width:30px;height:44.5px;box-shadow:0 1px 2px #0006}
+#act p{margin:0;background:#04181cd9;border-radius:22px;padding:5px 17px;line-height:1.2;pointer-events:none}
+#act div{display:flex;gap:8px;overflow-x:auto;max-width:100%;padding:3px}
+.go{flex:none;color:var(--cream);min-height:48px;padding:3px 18px;border-radius:9px;background:var(--red);font-weight:800;font-size:18px;box-shadow:0 3px 0 #6b120d,0 6px 14px #0008;display:flex;align-items:center;gap:5px}
+.go:hover{background:#c9342a}.go:active{transform:translateY(2px);box-shadow:0 1px 0 #6b120d}
+.go .face{width:28px;height:41.6px}
+#boom{position:absolute;inset:0;z-index:900;pointer-events:none;display:grid;place-items:center}
+#boom h2{font-size:clamp(54px,14vw,130px);color:var(--gold);text-shadow:0 3px 0 #7a1510,0 8px 30px #000,0 0 3px #000;animation:pop 1.5s both}
+#boom s{position:absolute;left:50%;top:50%;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a8,#d9982a 55%,#8a5410);animation:fly 1.3s ease-out both}
+@keyframes pop{0%{transform:scale(.3) rotate(-8deg);opacity:0}18%{transform:scale(1.12) rotate(-3deg);opacity:1}28%,78%{transform:scale(1) rotate(-3deg);opacity:1}100%{transform:scale(1.1) rotate(-3deg);opacity:0}}
+@keyframes fly{0%{transform:translate(-50%,-50%) scale(.3)}70%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1);opacity:0}}
+
+@media(max-width:420px){#bar{gap:6px;padding:0 7px}.side{gap:6px;font-size:16px}#menuB{padding:0 10px}}
+
+/* Accueil */
+#home{position:fixed;inset:0;z-index:1000;overflow:auto;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center;gap:4vw;padding:max(20px,env(safe-area-inset-top)) max(5vw,18px) max(20px,env(safe-area-inset-bottom))}
+#fan{position:relative;height:min(74vh,46vw)}
+#fan div{position:absolute;left:50%;bottom:8%;width:min(31vh,18vw);aspect-ratio:101/150;margin-left:calc(min(31vh,18vw)/-2);transform-origin:50% 135%;transform:rotate(var(--a));box-shadow:0 8px 24px #000a}
+#home h1{font-size:clamp(50px,6.4vw,88px);color:var(--cream);text-shadow:0 3px 14px #000a}
+#home form{max-width:430px;width:100%}
+fieldset{border:0;padding:0;margin:15px 0 0}
+legend{padding:0;font-weight:700;margin-bottom:5px}
+.seg{display:flex;background:#04181ccc;border-radius:10px;padding:4px;gap:3px}
+.seg label{flex:1 1 auto;position:relative;display:grid;place-items:center;min-height:44px;padding:2px 8px;border-radius:7px;text-align:center;line-height:1.1;cursor:pointer;font-weight:700}
+.seg input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;font-size:16px}
+.seg label:has(:checked){background:var(--cream);color:var(--ink)}
+.seg label:has(:focus-visible){outline:3px solid var(--gold)}
+.row{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+.row .go{flex:1 1 130px;justify-content:center;min-height:54px;font-size:20px}
+.go.alt{background:var(--cream);color:var(--ink);box-shadow:0 3px 0 #a8956a,0 6px 14px #0008}
+.go.alt:hover{background:#fff6de}
+@media(max-width:760px) and (orientation:portrait){
+ #home{grid-template-columns:minmax(0,1fr);align-content:safe center;justify-items:center;gap:10px}
+ #fan{height:min(25vh,56vw);width:100%}#fan div{width:min(13.500vh,26vw);margin-left:calc(min(13.500vh,26vw)/-2)}
+ #home h1{text-align:center}
+}
+@media(max-height:480px){#home{align-items:start}fieldset{margin-top:9px}#home h1{font-size:44px}}
+
+/* Fenêtres */
+dialog{border:0;padding:0;margin:auto;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--cream);color:var(--ink);border-radius:14px;box-shadow:0 20px 60px #000c}
+dialog::backdrop{background:#04181cc4}
+dialog>div{padding:22px clamp(16px,4vw,30px) 26px}
+dialog h2{font-size:34px;margin-bottom:10px}
+dialog h3{margin:16px 0 2px;font-size:19px}
+dialog p,dialog ul{margin:4px 0}dialog ul{padding-left:20px}
+dialog .row .go{font-size:18px}
+dialog :focus-visible{outline-color:var(--red)}
+table{width:100%;border-collapse:collapse}
+td,th{padding:8px 4px;text-align:center;border-bottom:1px solid #2a1a1230;line-height:1.15}
+td:first-child,th:first-child{text-align:left}
+td small{display:block;font-size:14px;opacity:.75}
+td.w{background:#e8b44a70;font-weight:800}
+tfoot td{font-size:25px;font-weight:800;line-height:1;border:0;padding-top:12px}
+tfoot td:first-child{font-size:20px}
+@media(prefers-reduced-motion:reduce){.card,.card i{transition-duration:.01s}#boom h2{animation:none}#boom s{display:none}}
+</style>
+<style>/* Images des cartes */
+.face{background-image:url(data:image/webp;base64,@@SHEET@@)}
+.av{background-image:url(data:image/webp;base64,@@AV@@)}
+.card b+b{background-image:url(data:image/webp;base64,@@BACK@@)}
+</style>
+</head>
+<body class="mosaic">
+<div id="game" inert>
+  <div id="bar"><div class="side" id="s0"></div><button id="menuB">Menu</button><div class="side" id="s1"></div></div>
+  <div id="board" class="mosaic">
+    <svg id="sign" viewBox="0 0 200 200" fill="none" stroke="#f3e7cb" stroke-width="7" stroke-linejoin="round"><circle cx="100" cy="100" r="95" stroke-dasharray="7 3"/><circle cx="100" cy="58" r="17"/><path d="M52 62v20h96V62M100 82l38 72H62z"/></svg>
+    <div id="cards"></div><div id="tags"></div>
+    <div id="act" aria-live="polite"></div>
+  </div>
+</div>
+
+<div id="home" class="mosaic">
+  <div id="fan" aria-hidden="true"></div>
+  <form id="setup">
+    <h1 id="gname">Chkobba</h1>
+    <fieldset><legend>Jeu</legend><div class="seg" id="f-game"></div></fieldset>
+    <fieldset id="bmBox"><legend>Joueurs</legend><div class="seg" id="f-bmode"></div></fieldset>
+    <fieldset id="mdBox"><legend>Partie</legend><div class="seg" id="f-mode"></div></fieldset>
+    <fieldset id="lvBox"><legend>Niveau de l'ordinateur</legend><div class="seg" id="f-level"></div></fieldset>
+    <fieldset><legend>Points pour gagner</legend><div class="seg" id="f-target"></div></fieldset>
+    <div class="row"><button class="go" id="start">Jouer</button><button class="go alt" type="button" id="resume" hidden>Reprendre</button><button class="go alt" type="button" id="rulesH">Règles</button></div>
+  </form>
+</div>
+
+<dialog id="dlg"><div id="dlgIn"></div></dialog>
+
+<script>
+{
+@@ENGINE@@
+@@ENGINEB@@
+/* ---------- Affichage ---------- */
+const $ = id => document.getElementById(id), KEY = 'chkobba-carthage';
+const DECK = '@@DECK@@', FR = DECK === 'francais';   // jeu de cartes choisi à la construction (voir src/build.py)
+const SUITS = [FR ? 'de pique' : "d'épée", 'de cœur', 'de carreau', 'de trèfle'], RANKS = ["l'as", 'le 2', 'le 3', 'le 4', 'le 5', 'le 6', 'le 7', 'la dame', 'le valet', 'le roi'];
+const name = c => RANKS[c % 10] + ' ' + SUITS[suit(c)];
+const pos = c => `background-position:${c % 10 / 9 * 100}% ${suit(c) / 3 * 100}%`;
+const mini = c => `<span class="face" style="${pos(c)}"></span>`;
+const FACES = ['toi', 'han', 'ely', 'ham'];
+const avatar = k => `<span class="av" style="background-position:${FACES.indexOf(k) / 3 * 100}% 0"></span>`;
+const PEOPLE = {
+  '1v1': [['Toi', 'toi'], ['Hannibal', 'han']],
+  '2v2': [['Toi', 'toi'], ['Hannibal', 'han'], ['Élyssa', 'ely'], ['Hamilcar', 'ham']],
+  duo: [['Joueur 1', 'toi'], ['Joueur 2', 'han']],
+  b2: [['Toi', 'toi'], ['Hannibal', 'han']],
+  b3: [['Toi', 'toi'], ['Hannibal', 'han'], ['Élyssa', 'ely']],
+  b4: [['Toi', 'toi'], ['Hannibal', 'han'], ['Élyssa', 'ely'], ['Hamilcar', 'ham']]
+};
+const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+let g = null, view = 0, sel = null, fx = null, busy = true, hide = false, msg = '', run = 0;
+const keep = { saved: null, savedB: null }, slot = () => prefs.game === 'bz' ? 'savedB' : 'saved';   // une partie gardée par jeu
+let prefs = { game: 'chk', bmode: 'b2', mode: '1v1', level: 1, target: 21, sound: true, fast: false };
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify({ prefs, ...keep })); } catch {} };
+const human = p => g.mode === 'duo' || p === 0;
+const who = p => PEOPLE[g.mode][p][0];
+const sleep = ms => new Promise(r => setTimeout(r, ms * (prefs.fast ? .5 : 1)));
+
+// Mosaïque de fond dessinée une seule fois
+{
+  const c = document.createElement('canvas'), n = 32, s = 12; c.width = c.height = n * s;
+  const x = c.getContext('2d'); x.fillStyle = '#072a2f'; x.fillRect(0, 0, c.width, c.height);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const r = Math.random(), k = () => 1 + Math.random() * 1.3;
+    x.fillStyle = `hsl(${182 + Math.random() * 10} ${46 + r * 14}% ${r > .96 ? 34 : 18 + r * 6}%)`;
+    x.beginPath(); x.moveTo(i * s + k(), j * s + k()); x.lineTo(i * s + s - k(), j * s + k()); x.lineTo(i * s + s - k(), j * s + s - k()); x.lineTo(i * s + k(), j * s + s - k()); x.fill();
+  }
+  document.documentElement.style.setProperty('--tile', `url(${c.toDataURL()})`);
+}
+
+// Sons
+let ac;
+function snd(kind) {
+  if (!prefs.sound) return;
+  try {
+    ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+    const t = ac.currentTime;
+    if (kind === 'card') {
+      const b = ac.createBuffer(1, ac.sampleRate * .07, ac.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3;
+      const s = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain();
+      s.buffer = b; f.type = 'bandpass'; f.frequency.value = 1500; v.gain.value = .5; s.connect(f).connect(v).connect(ac.destination); s.start();
+    } else (kind === 'chk' ? [392, 494, 587, 784, 988] : [523, 784]).forEach((h, i) => {
+      const o = ac.createOscillator(), v = ac.createGain(), a = t + i * .09;
+      o.type = 'triangle'; o.frequency.value = h; v.gain.setValueAtTime(.0001, a); v.gain.exponentialRampToValueAtTime(.18, a + .02); v.gain.exponentialRampToValueAtTime(.0001, a + .4);
+      o.connect(v).connect(ac.destination); o.start(a); o.stop(a + .45);
+    });
+  } catch {}
+}
+
+// 40 éléments, un par carte, qu'on ne fait que déplacer
+$('cards').innerHTML = [...Array(40).keys()].map(c => `<button class="card" id="c${c}" tabindex="-1"><i><b class="face" style="${pos(c)}"></b><b class="face"></b></i></button>`).join('');
+const el = [...Array(40).keys()].map(c => $('c' + c));
+
+function layout(stagger) {
+  if (!g) return;
+  $('board').classList.toggle('bzon', !!g.game);
+  if (g.game) return layoutB(stagger);
+  $('act').className = '';
+  const B = $('board'), W = B.clientWidth, H = B.clientHeight, R = 1.485, spots = new Map(), tags = [];
+  const four = g.mode === '2v2', N = seats(g);
+  const low = H < 400, hw = Math.min(H * (low ? .33 : .25) / R, W * .235, 150), hh = hw * R;
+  const sh = Math.min(H * .14, 92), sw = sh / R, mid = W / 2;
+  const put = (c, x, y, w, o = {}) => spots.set(c, { x, y, w, r: 0, z: 1, ...o });
+
+  // mains
+  const hy = H - hh - 12;
+  for (let p = 0; p < N; p++) {
+    const rel = (p - view + N) % N, h = g.hands[p], n = h.length;
+    h.forEach((c, i) => {
+      const k = i - (n - 1) / 2;
+      if (rel === 0) put(c, mid + k * (hw + 7) - hw / 2, hy, hw, { up: !hide, z: 200 + i, mine: !hide });
+      else if (rel === N / 2) put(c, mid + k * sw * .62 - sw / 2, 8, sw, { r: k * -5, z: 20 + i });
+      else put(c, rel === 1 ? 6 : W - 6 - sw * .8, H * .4 + k * sh * .34 - sh * .4, sw * .8, { r: rel === 1 ? k * 5 : -k * 5, z: 20 + i });
+    });
+    if (rel) {
+      const [x, y] = rel === N / 2 ? [mid, sh + 14] : [rel === 1 ? 52 : W - 52, H * .4 + sh * .92];
+      tags.push(`<span class="tag ${g.turn === p ? 'on' : ''}" style="left:${x}px;top:${y}px">${who(p)}</span>`);
+    }
+  }
+  // pioche et plis
+  g.deck.forEach((c, i) => put(c, 12 + i * .12, 9 - i * .12, sw, { z: i }));
+  if (g.deck.length) tags.push(`<span class="pc" style="left:${12 + sw / 2}px;top:${sh + 14}px">${g.deck.length}</span>`);
+  const pw = Math.min(sw, 60, (W - 3 * hw - 14) / 2 - 12);
+  g.piles.forEach((pile, t) => {
+    const mine = t === team(view), w = mine ? pw : sw, x = W - w - 10, y = mine ? H - w * R - 26 : 9;
+    pile.forEach((c, i) => put(c, x - Math.min(i, 8) * .4, y - Math.min(i, 8) * .5, w, { z: i, r: (c * 7 % 7) - 3 }));
+    if (pile.length) tags.push(`<span class="pc" style="left:${Math.min(x + w / 2, W - (g.chk[t] ? 30 : 20))}px;top:${y + w * R + 5}px">${pile.length}${g.chk[t] ? ` <em>+${g.chk[t]}</em>` : ''}</span>`);
+  });
+  // tapis
+  const m = four ? sw * .8 + 14 : 14, top = sh + 32, bot = hy - (low ? 14 : 66), n = Math.max(g.table.length, 4), AW = W - 2 * m, AH = bot - top, gap = 8;
+  let best = { w: 0 };
+  for (let cols = 1; cols <= n; cols++) {
+    const rows = Math.ceil(n / cols), w = Math.min((AW - gap * (cols - 1)) / cols, (AH - gap * (rows - 1)) / rows / R, hw);
+    if (w >= best.w) best = { w, cols };
+  }
+  const T = g.table, { w, cols } = best, rows = Math.ceil(T.length / cols), y0 = top + (AH - rows * (w * R + gap) + gap) / 2;
+  T.forEach((c, i) => {
+    const row = i / cols | 0, inRow = row === rows - 1 ? T.length - row * cols : cols;
+    put(c, mid + (i % cols - (inRow - 1) / 2) * (w + gap) - w / 2, y0 + row * (w * R + gap), w, { up: 1, z: 100 + i, r: (c * 5 % 5 - 2) * .7 });
+  });
+  const os = sel != null ? options(sel, T) : [], hits = new Set(fx ? fx.take : os.flat());
+  if (fx) { const s = spots.get(fx.take[0]); put(fx.card, s.x + w * .3, s.y + w * .34, w, { up: 1, z: 500, r: 5 }); }
+
+  let k = 0;
+  for (const [c, s] of spots) {
+    const e = el[c], key = [s.x, s.y, s.w].map(Math.round).join();
+    e.style.transitionDelay = stagger && e.dataset.k !== key && !still && !g.deck.includes(c) ? k++ * (prefs.fast ? 25 : 50) + 'ms' : '';
+    e.dataset.k = key;
+    e.style.cssText += `;--x:${s.x}px;--y:${s.y}px;--w:${s.w}px;--r:${s.r}deg;z-index:${s.z}`;
+    const mine = s.mine && !busy;
+    e.className = 'card' + (s.up ? ' up' : '') + (mine ? ' mine' : '') + (sel === c ? ' sel' : '') + (hits.has(c) ? ' hit' : '');
+    e.tabIndex = mine || hits.has(c) ? 0 : -1;
+    e.setAttribute('aria-label', s.up ? name(c) : 'Carte cachée');
+  }
+  $('tags').innerHTML = tags.join('');
+  for (const t of [0, 1]) {
+    const ps = PEOPLE[g.mode].filter((_, i) => team(i) === t);
+    $('s' + t).innerHTML = `${avatar(ps[0][1])}<span>${ps.map(p => p[0]).join('<br>')}</span><strong>${g.scores[t]}</strong>`;
+    $('s' + t).className = 'side' + (team(g.turn) === t ? ' on' : '');
+  }
+  const A = $('act'); A.style.cssText = low ? `top:${hy + hh / 2 - 28}px;left:${mid + hw * 1.5 + 14}px;right:${pw + 16}px;justify-content:flex-start` : `top:${hy - 62}px`;
+  if (sel == null) A.innerHTML = msg ? `<p>${msg}</p>` : '';
+  else A.innerHTML = '<div>' + (os.length ? os.map((o, i) => `<button class="go" data-o="${i}" aria-label="Prendre ${o.map(name).join(' et ')}">${os.length < 2 ? 'Prendre ' : ''}${o.map(mini).join('')}</button>`).join('') : '<button class="go" data-o="-1">Poser la carte</button>') + '</div>';
+}
+new ResizeObserver(() => layout()).observe($('board'));
+
+/* ---------- Déroulement ---------- */
+const save = () => { keep[slot()] = JSON.parse(JSON.stringify({ g, view })); store(); };
+
+async function loop() {
+  if (g.game) return loopB();
+  const t = ++run; busy = true; sel = fx = null;
+  if (g.hands.every(h => !h.length)) {
+    if (!g.deck.length) { save(); layout(); return endDeal(t); }
+    if (g.mode === 'duo') hide = true;
+    msg = g.deck.length === (36) ? 'Nouvelle donne' : 'On redistribue';
+    layout(true); await sleep(g.deck.length === 36 ? 600 : 250); if (t !== run) return;
+    dealHands(g); snd('card'); layout(true); await sleep(900); if (t !== run) return;
+  }
+  save();
+  if (human(g.turn)) {
+    if (g.mode === 'duo' && (hide || view !== g.turn)) {
+      hide = true; const last = msg; view = g.turn; layout();
+      await sleep(350); if (t !== run) return;
+      return show(`<h2>Au tour de ${who(view)}</h2><p>${last && !/donne|distrib/.test(last) ? last + '.' : ''} Passe l'écran, puis montre les cartes.</p><div class="row"><button class="go" data-a="reveal">Montrer mes cartes</button></div>`, true);
+    }
+    return myTurn();
+  }
+  if (!/ (prend|pose)s? /.test(msg)) msg = who(g.turn) + ' réfléchit';
+  layout();
+  await sleep(850); if (t !== run) return;
+  const [c, o] = think(g, g.level);
+  if (await play(c, o, t)) loop();
+}
+function myTurn() { hide = busy = false; if (!/ (prend|pose) /.test(msg) || g.mode === 'duo') msg = 'À toi de jouer : choisis une carte'; layout(); }
+
+async function play(card, take, t) {
+  busy = true; sel = null;
+  const p = g.turn, v = who(p), verb = v === 'Toi' ? ['Tu prends', 'Tu poses'] : [v + ' prend', v + ' pose'];
+  msg = take.length ? `${verb[0]} ${take.map(name).join(' + ')} avec ${name(card)}` : `${verb[1]} ${name(card)}`;
+  snd('card');
+  if (take.length) { fx = { card, take }; layout(); await sleep(900); if (t !== run) return; fx = null; snd('take'); }
+  const chk = applyMove(g, card, take);
+  layout();
+  if (chk) { boom(); await sleep(1400); } else await sleep(take.length ? 550 : 450);
+  return t === run;
+}
+async function userPlay(take) { if (busy) return; const c = sel; if (await play(c, take, run)) loop(); }
+
+function boom(txt = 'Chkobba !') {
+  snd('chk'); try { navigator.vibrate?.([60, 40, 120]); } catch {}
+  const d = document.createElement('div'); d.id = 'boom';
+  d.innerHTML = `<h2>${txt}</h2>` + Array.from({ length: 16 }, (_, i) => { const a = i / 16 * 6.28, r = 130 + Math.random() * 190; return `<s style="--dx:${Math.cos(a) * r}px;--dy:${Math.sin(a) * r}px"></s>`; }).join('');
+  $('board').append(d); setTimeout(() => d.remove(), 1500);
+}
+
+async function endDeal(t) {
+  if (g.table.length && g.last != null) {
+    msg = `Dernières cartes pour ${teamName(g.last)}`; layout(); await sleep(900); if (t !== run) return;
+    g.piles[g.last].push(...g.table); g.table = []; snd('card'); layout(true); await sleep(900); if (t !== run) return;
+  }
+  const { rows, pts } = count(g);
+  g.scores = g.scores.map((s, i) => s + pts[i]); msg = ''; layout();
+  const [a, b] = g.scores, over = Math.max(a, b) >= g.target && a !== b, w = a > b ? 0 : 1;
+  const title = !over ? 'Fin de la donne' : g.mode === 'duo' ? `${teamName(w)} gagne la partie !` : w ? 'Partie perdue' : 'Tu as gagné !';
+  if (over && (g.mode === 'duo' || !w)) snd('chk');
+  const cell = (r, i) => `<td class="${r[3] === i ? 'w' : ''}">${r[2][i]}</td>`;
+  show(`<h2>${title}</h2><table><thead><tr><th></th><th>${teamName(0)}</th><th>${teamName(1)}</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td><b>${r[0]}</b><small>${r[1]}</small></td>${cell(r, 0)}${cell(r, 1)}</tr>`).join('')}
+    <tr><td><b>Chkobba</b><small>1 point chacune</small></td>${g.chk.map(n => `<td class="${n ? 'w' : ''}">${n}</td>`).join('')}</tr>
+    </tbody><tfoot><tr><td>Cette donne</td><td>+${pts[0]}</td><td>+${pts[1]}</td></tr><tr><td>Total sur ${g.target}</td><td>${a}</td><td>${b}</td></tr></tfoot></table>
+    <div class="row">${over ? '<button class="go" data-a="again">Rejouer</button><button class="go alt" data-a="finish">Accueil</button>' : '<button class="go" data-a="next">Donne suivante</button>'}</div>`, true);
+}
+const teamName = t => g.mode === '2v2' ? (t ? 'Hannibal et Hamilcar' : 'Toi et Élyssa') : who(t);
+
+function newGame() {
+  if (prefs.game === 'bz') {
+    const n = { b2: 2, b3: 3, b4: 4, duo: 2 }[prefs.bmode];
+    g = { game: 'bz', mode: prefs.bmode, level: prefs.level, target: prefs.target, scores: Array(n).fill(0), dealer: 0 };
+    view = 0; msg = ''; newDealB(g); g.phase = 'draw'; return enter();
+  }
+  g = { mode: prefs.mode, level: prefs.level, target: prefs.target, scores: [0, 0], dealer: Math.random() * (prefs.mode === '2v2' ? 4 : 2) | 0 };
+  view = 0; msg = ''; newDeal(g); enter();
+}
+function enter() { $('home').hidden = true; $('game').inert = false; hide = g.mode === 'duo'; loop(); }
+function goHome() { run++; busy = true; close(); $('home').hidden = false; $('game').inert = true; homeB(); $('resume').hidden = !keep[slot()]; $('start').textContent = keep[slot()] ? 'Nouvelle partie' : 'Jouer'; }
+
+@@UIB@@
+/* ---------- Fenêtres ---------- */
+let locked = false;
+function show(html, lock) { locked = !!lock; $('dlgIn').innerHTML = html; if (!$('dlg').open) $('dlg').showModal(); $('dlg').scrollTop = 0; }
+const close = () => $('dlg').close();
+$('dlg').addEventListener('cancel', e => { if (locked) e.preventDefault(); });
+$('dlg').addEventListener('click', e => { if (e.target === $('dlg') && !locked) close(); });
+
+const RULES = `<h2>Règles de la chkobba</h2>
+<p>On joue avec 40 cartes. De l'as au 7, une carte vaut son chiffre. La dame (${FR ? 'D' : 'Q'}) vaut 8, le valet (V) 9 et le roi (${FR ? 'R' : 'K'}) 10.</p>
+<h3>Le tour de jeu</h3>
+<p>Chacun reçoit 3 cartes et 4 cartes sont posées sur la table. À ton tour, joue une carte :</p>
+<ul><li>si une carte de la table a la même valeur, tu la prends ;</li><li>sinon, tu peux prendre plusieurs cartes dont la somme fait cette valeur ;</li><li>si rien ne correspond, ta carte reste sur la table.</li></ul>
+<p>Si la carte que tu joues peut prendre, elle prend. Quand les mains sont vides, on redistribue 3 cartes jusqu'à la fin de la pioche. Les cartes qui restent vont au dernier qui a pris.</p>
+<h3>La chkobba</h3><p>Vider la table en prenant rapporte 1 point, sauf avec la toute dernière carte de la donne.</p>
+<h3>Les points de la donne</h3>
+<ul><li><b>Karta</b> : le plus de cartes, 1 point.</li><li><b>Dinari</b> : le plus de carreaux, 1 point.</li><li><b>Bermila</b> : le plus de 7, 1 point. À égalité, on compare les 6.</li><li><b>Sept el haya</b> : le 7 de carreau, 1 point.</li></ul>
+<p>En cas d'égalité, personne ne marque. Le premier à atteindre le score choisi gagne ; à égalité, on joue une donne de plus.</p>
+<h3>Commandes</h3><p>Touche une carte : s'il n'y a qu'une prise possible, elle se fait toute seule. S'il y en a plusieurs, choisis avec les boutons ou en touchant une carte de la table. Si elle ne prend rien, touche-la encore pour la poser. Au clavier : 1, 2, 3, et Entrée pour poser.</p>
+<p><small>${FR ? 'Cartes : Vector Playing Cards (Byron Knoll), domaine public.' : 'Silhouettes des monnaies : éléphant et navire de game-icons.net (Lorc, Delapouite), CC BY 3.0 ; cheval de Fluent Emoji (Microsoft), MIT.'}</small></p>
+<div class="row"><button class="go" data-a="close">Compris</button></div>`;
+const menu = () => show(`<h2>Menu</h2><div class="row"><button class="go" data-a="close">Continuer</button><button class="go alt" data-a="rules">Règles</button></div>
+<div class="row"><button class="go alt" data-a="sound">Sons : ${prefs.sound ? 'oui' : 'non'}</button><button class="go alt" data-a="fast">Vitesse : ${prefs.fast ? 'rapide' : 'normale'}</button></div>
+<div class="row"><button class="go alt" data-a="home">Retour à l'accueil</button></div>`);
+const ACT = {
+  close, rules: () => show(g?.game ? RULES_B : RULES), home: goHome,
+  sound() { prefs.sound = !prefs.sound; store(); menu(); }, fast() { prefs.fast = !prefs.fast; store(); menu(); },
+  reveal() { close(); if (g.game) { msg = ''; myTurnB(); } else myTurn(); },
+  next() { close(); g.dealer = (g.dealer + 1) % (g.game ? g.scores.length : seats(g)); if (g.game) { g.shown = null; newDealB(g); } else newDeal(g); msg = ''; loop(); },
+  again() { close(); prefs[g.game ? 'bmode' : 'mode'] = g.mode; prefs.level = g.level; prefs.target = g.target; newGame(); },
+  finish() { keep[slot()] = null; store(); goHome(); }
+};
+$('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (a) ACT[a.dataset.a](); });
+
+/* ---------- Commandes ---------- */
+function pick(c) {
+  if (busy) return;
+  const os = options(c, g.table);
+  if (os.length === 1) { sel = c; return userPlay(os[0]); }   // une seule prise : automatique
+  if (sel === c) { if (!os.length) userPlay([]); return; }     // rien à prendre : 2e toucher pour poser
+  sel = c; snd('card'); layout();                              // plusieurs prises : le joueur choisit
+}
+$('board').addEventListener('click', e => {
+  if (busy) return;
+  if (g.game) return clickB(e);
+  const b = e.target.closest('[data-o]'), k = e.target.closest('.card');
+  if (b) return userPlay(options(sel, g.table)[b.dataset.o] || []);
+  if (k) {
+    const c = +k.id.slice(1);
+    if (g.hands[view].includes(c)) return pick(c);
+    if (sel != null && g.table.includes(c)) { const os = options(sel, g.table).filter(o => o.includes(c)); if (os.length === 1) userPlay(os[0]); return; }
+  }
+  if (sel != null && !e.target.closest('#act')) { sel = null; layout(); }
+});
+addEventListener('keydown', e => {
+  if (busy || !g || $('dlg').open || !$('home').hidden) return;
+  if (g.game) return toggleB(g.hands[view][+e.key - 1]);
+  const c = g.hands[view][+e.key - 1];
+  if (c != null) { if (sel !== c) pick(c); }
+  else if (e.key === 'Escape') { sel = null; layout(); }
+  else if (e.key === 'Enter' && sel != null && !e.target.closest('button')) pick(sel);
+});
+$('menuB').onclick = menu;
+$('rulesH').onclick = () => show(prefs.game === 'bz' ? RULES_B : RULES);
+$('resume').onclick = resume;
+function resume() { const k = keep[slot()]; g = JSON.parse(JSON.stringify(k.g)); view = k.view; msg = ''; enter(); }
+$('setup').onsubmit = e => { e.preventDefault(); newGame(); };
+
+const FIELDS = { game: [['chk', 'Chkobba'], ['bz', 'Bazgua']], bmode: [['b2', 'Contre Hannibal'], ['duo', 'À deux sur cet écran']], mode: [['1v1', '1 contre 1'], ['2v2', '2 contre 2'], ['duo', 'À deux sur cet écran']], level: [[0, 'Facile'], [1, 'Moyen'], [2, 'Difficile']], target: [[11, '11'], [21, '21'], [31, '31']] };
+function homeB() {
+  const bz = prefs.game === 'bz';
+  $('gname').textContent = bz ? 'Bazgua' : 'Chkobba'; $('bmBox').hidden = !bz; $('mdBox').hidden = bz; $('lvBox').hidden = (bz ? prefs.bmode : prefs.mode) === 'duo';
+}
+function start(hot) {
+  let d = {}; try { d = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+  Object.assign(prefs, d.prefs, hot?.prefs); keep.saved = hot?.saved || d.saved || null; keep.savedB = hot?.savedB || d.savedB || null;
+  if (/b[34]/.test(prefs.bmode)) prefs.bmode = 'b2';   // la bazgua se joue à deux
+  if (keep.savedB && keep.savedB.g.v !== 3) keep.savedB = null;   // anciennes règles
+  for (const f in FIELDS) {
+    $('f-' + f).innerHTML = FIELDS[f].map(([v, l], i) => `<label><input type="radio" id="${f}${i}" name="${f}" ${prefs[f] === v ? 'checked' : ''}>${l}</label>`).join('');
+    $('f-' + f).onchange = e => { prefs[f] = FIELDS[f][e.target.id.slice(-1)][0]; store(); goHome(); };
+  }
+  $('fan').innerHTML = [9, 17, 26, 38, 30].map((c, i) => `<div class="face" style="${pos(c)};--a:${(i - 2) * 15}deg;z-index:${[1, 2, 5, 4, 3][i]}"></div>`).join('');
+  goHome();
+  if (hot?.playing && keep[slot()]) resume();
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ prefs, ...keep, playing: $('home').hidden }));
+hot?.ready ? hot.ready(start) : start(hot?.data);
+}
+</script>
+</body>
+</html>
